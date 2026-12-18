@@ -1,0 +1,75 @@
+{
+  "name": "alias",
+  "kind": "synth",
+  "summary": "8-bit console sounds: pulses, a stepped triangle, noise, with a built-in arpeggio, sweeps and vibrato.",
+  "memoryslot": 63,
+  "cflags": ["-mspecld-anomaly", "-mcsync-anomaly"],
+  "engine_version": 1,
+  "plug": {
+    "id": 62500,
+    "version": 1,
+    "name": "alias",
+    "trackmask": 240,
+    "flags": 0,
+    "parameter_names": ["wave", "arp"]
+  },
+  "presets": "presets.json",
+  "author": "sinedied",
+  "tweaks": [
+    { "name": "g_thin", "default": 100, "min": 0, "max": 100, "unit": "%", "description": "the 12.5 % pulse's gain" },
+    { "name": "g_pulse", "default": 80, "min": 0, "max": 100, "unit": "%", "description": "the 25 % pulse's gain" },
+    { "name": "g_square", "default": 71, "min": 0, "max": 100, "unit": "%", "description": "the 50 % pulse's gain" },
+    { "name": "g_tri", "default": 64, "min": 0, "max": 100, "unit": "%", "description": "the triangle's gain" },
+    { "name": "g_noise", "default": 50, "min": 0, "max": 100, "unit": "%", "description": "the noise's gain" },
+    { "name": "g_metal", "default": 60, "min": 0, "max": 100, "unit": "%", "description": "the metal noise's gain" },
+    {
+      "name": "noise_oct",
+      "default": 6,
+      "min": 2,
+      "max": 9,
+      "unit": "octaves",
+      "description": "the noise register's clock over the note"
+    },
+    {
+      "name": "sweep_slow",
+      "default": -1,
+      "min": -4,
+      "max": 3,
+      "unit": "log2 oct/s",
+      "description": "the slowest sweep, at the start of each sweep zone"
+    },
+    {
+      "name": "sweep_fast",
+      "default": 6,
+      "min": 2,
+      "max": 7,
+      "unit": "log2 oct/s",
+      "description": "the fastest sweep, at the end of each sweep zone"
+    },
+    {
+      "name": "sweep_range",
+      "default": 60,
+      "min": 12,
+      "max": 72,
+      "unit": "semitones",
+      "description": "how far a sweep goes from the note before it holds"
+    },
+    { "name": "vib_rate", "default": 60, "min": 10, "max": 150, "unit": "×0.1 Hz", "description": "the vibrato's rate" },
+    {
+      "name": "vib_delay",
+      "default": 200,
+      "min": 0,
+      "max": 1000,
+      "unit": "ms",
+      "description": "the vibrato's delay after the note starts"
+    },
+    {
+      "name": "vib_max",
+      "default": 100,
+      "min": 10,
+      "max": 300,
+      "unit": "cents",
+      "description": "the vibrato's depth at release 255"
+    }
+  ]
+}

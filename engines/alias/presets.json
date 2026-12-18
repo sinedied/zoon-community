@@ -1,0 +1,114 @@
+[
+  {
+    "slot": 0,
+    "index": 0,
+    "name": "tri bass",
+    "default_octave": -1,
+    "values": [149, 0, 0, 150, 255, 0, 0, 20, 128, 0, 128, 82, 0, 128, 100, 255, 0, 0]
+  },
+  {
+    "slot": 0,
+    "index": 1,
+    "name": "pulse bass",
+    "default_octave": -1,
+    "values": [64, 0, 0, 70, 255, 0, 0, 0, 128, 0, 128, 103, 0, 128, 100, 255, 0, 0]
+  },
+  {
+    "slot": 0,
+    "index": 2,
+    "name": "octave bass",
+    "default_octave": -1,
+    "values": [107, 16, 0, 150, 40, 0, 0, 0, 128, 0, 128, 82, 0, 128, 100, 255, 0, 0]
+  },
+  {
+    "slot": 0,
+    "index": 3,
+    "name": "kick drop",
+    "default_octave": -1,
+    "values": [149, 0, 175, 45, 255, 0, 0, 0, 128, 0, 128, 145, 0, 128, 100, 255, 0, 0]
+  },
+  {
+    "slot": 1,
+    "index": 0,
+    "name": "hero lead",
+    "default_octave": 0,
+    "values": [64, 0, 0, 160, 255, 150, 128, 77, 128, 0, 128, 124, 0, 128, 100, 255, 0, 0]
+  },
+  {
+    "slot": 1,
+    "index": 1,
+    "name": "square lead",
+    "default_octave": 0,
+    "values": [107, 0, 0, 170, 255, 110, 115, 60, 128, 0, 128, 117, 0, 128, 100, 255, 0, 0]
+  },
+  {
+    "slot": 1,
+    "index": 2,
+    "name": "glide lead",
+    "default_octave": 0,
+    "values": [21, 0, 0, 165, 255, 130, 110, 70, 128, 0, 128, 128, 40, 128, 100, 255, 0, 200]
+  },
+  {
+    "slot": 1,
+    "index": 3,
+    "name": "laser",
+    "default_octave": 0,
+    "values": [107, 0, 165, 60, 255, 0, 102, 50, 128, 0, 128, 169, 0, 128, 100, 255, 0, 0]
+  },
+  {
+    "slot": 2,
+    "index": 0,
+    "name": "chip arp",
+    "default_octave": 0,
+    "values": [21, 0, 0, 45, 255, 0, 128, 77, 128, 0, 128, 167, 0, 127, 0, 0, 0, 0]
+  },
+  {
+    "slot": 2,
+    "index": 1,
+    "name": "tri pluck",
+    "default_octave": 0,
+    "values": [149, 0, 0, 55, 255, 0, 110, 60, 128, 0, 128, 139, 0, 127, 0, 0, 0, 0]
+  },
+  {
+    "slot": 2,
+    "index": 2,
+    "name": "sparkle",
+    "default_octave": 0,
+    "values": [107, 16, 0, 60, 255, 0, 120, 70, 128, 0, 128, 132, 0, 127, 0, 0, 0, 0]
+  },
+  {
+    "slot": 2,
+    "index": 3,
+    "name": "metal tick",
+    "default_octave": 0,
+    "values": [234, 0, 0, 40, 255, 0, 102, 50, 128, 0, 128, 185, 0, 127, 0, 0, 0, 0]
+  },
+  {
+    "slot": 3,
+    "index": 0,
+    "name": "square pad",
+    "default_octave": 0,
+    "values": [107, 0, 0, 175, 255, 40, 128, 90, 128, 0, 128, 83, 0, 128, 100, 255, 0, 0]
+  },
+  {
+    "slot": 3,
+    "index": 1,
+    "name": "pulse stabs",
+    "default_octave": 0,
+    "values": [64, 0, 0, 60, 255, 0, 110, 60, 128, 0, 128, 122, 0, 128, 100, 255, 0, 0]
+  },
+  {
+    "slot": 3,
+    "index": 2,
+    "name": "fake chord",
+    "default_octave": 0,
+    "values": [21, 80, 0, 165, 255, 0, 115, 70, 128, 0, 128, 87, 0, 128, 100, 255, 0, 0]
+  },
+  {
+    "slot": 3,
+    "index": 3,
+    "name": "tri organ",
+    "default_octave": 0,
+    "values": [149, 0, 0, 180, 255, 90, 102, 80, 128, 0, 128, 81, 0, 128, 100, 255, 0, 0]
+  }
+]

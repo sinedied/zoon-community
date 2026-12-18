@@ -12,6 +12,7 @@ CPU: `opz cycles`, in cycles per sample (per voice for synths and drums). The br
 
 | Engine | Kind | Status | CPU |
 |---|---|---|---|
+| `alias` | synth | in development | |
 
 ## Folder layout
 

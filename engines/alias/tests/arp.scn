@@ -1,0 +1,26 @@
+# alias: the arpeggio on a held note: every chord zone of P2 at one frame (sustain 255), then the frame rates, then the
+# tempo-locked rates (sustain's lower half), back off at P2 0. Its steps are notes of the same voice: one voice sounds.
+allow p2
+tempo 120
+steps 48
+tail 0.5
+track lead
+preset 107 16 0 150 255 0 0 0 128 0 128 200 0 128 100 255 0 0
+note 0 C4 47 100
+param p2 48 2
+param p2 80 4
+param p2 112 6
+param p2 144 8
+param p2 176 10
+param p2 208 12
+param p2 240 14
+param p2 80 16
+param sustain 128 16
+param sustain 192 20
+param sustain 0 24
+param sustain 40 28
+param sustain 72 32
+param sustain 120 36
+param p2 0 40
+expect sound 0 47
+expect idle 52
