@@ -1,30 +1,47 @@
-# alias: each wave in turn on lead (pulses 12.5, 25, 50 %, triangle, noise, metal), held, then released: sound while
-# held, silence after a short release, every voice freed, the level of one voice. The arpeggio starts on the root, so
-# the contract's one-block P2 probe can't hear it (allow p2): arp.scn does.
+# alias: P1's four zones on lead, held then released: the pulse at 50, 25, 12.5 and 6.25 %, the 4-bit triangle and
+# saw, noise dark, centred and bright, metal's three loops. Sound while held, silence after a short release, every
+# voice freed, one voice's level. The arpeggio starts on the root, so the contract's one-block P2 probe can't hear it
+# (allow p2): arp.scn does.
 allow p2
 tempo 120
-steps 24
+steps 52
 tail 1.0
 track lead
 #      P1  P2  A  D   S   R  fx1 fx2 flt res pan lvl por lfo: depth speed target shape  style
-preset 21  0   0  135 255 0  0   0   128 0   128 200 0   128 100 255 0 0
+preset 0   0   0  135 255 0  0   0   128 0   128 200 0   128 100 255 0 0
 note 0  C4 3 127
-param p1 64 4
+param p1 32 4
 note 4  C4 3 127
-param p1 107 8
+param p1 64 8
 note 8  C4 3 127
-param p1 149 12
-note 12 C3 3 127
-param p1 192 16
-note 16 C5 3 127
-param p1 234 20
-note 20 C4 3 127
+param p1 95 12
+note 12 C4 3 127
+param p1 96 16
+note 16 C3 3 127
+param p1 159 20
+note 20 C3 3 127
+param p1 160 24
+note 24 C4 3 127
+param p1 184 28
+note 28 C4 3 127
+param p1 207 32
+note 32 C4 3 127
+param p1 215 36
+note 36 C4 3 127
+param p1 232 40
+note 40 C4 3 127
+param p1 250 44
+note 44 C4 3 127
+note 48 C6 3 127
 expect sound   0 2
 expect silence 3.5 4         # hold with release index 0 (decay 135): silent within a step
 expect sound   4 6
-expect sound   8 10
 expect sound   12 14
 expect sound   16 18
 expect sound   20 22
-expect idle    24
+expect sound   24 26
+expect sound   32 34
+expect sound   36 38
+expect sound   44 46
+expect idle    52
 expect voice_peak_below -8

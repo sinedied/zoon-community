@@ -1,5 +1,5 @@
 # alias: the OS's fallback bytes for a synth track (P1 0, P2 0, attack 1, decay 20, sustain 255, release 60): what a
-# fresh pattern plays after a restart. A short 12.5 % pluck: no sweep, no arpeggio, the vibrato too late to be heard.
+# fresh pattern plays after a restart. A short square pluck: no sweep, no arpeggio, the vibrato too late to be heard.
 allow p2
 tempo 120
 steps 16

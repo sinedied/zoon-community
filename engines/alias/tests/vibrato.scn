@@ -1,15 +1,15 @@
-# alias: the delayed vibrato on long notes: release 60 (the OS's fallback byte: gentle), 160, 255, a legato glide that
-# keeps it going, and release 0 (none).
+# alias: release's vibrato zone on long notes: release 40 (gentle), 70, 85 (the deepest), a legato glide that keeps it
+# going, and release 0 (none).
 allow p2
 tempo 120
 steps 40
 tail 1.5
 track lead
-preset 64 0 0 180 255 60 0 0 128 0 128 200 0 128 100 255 0 0
+preset 32 0 0 180 255 40 0 0 128 0 128 200 0 128 100 255 0 0
 note 0 A4 7 100
-param release 160 8
+param release 70 8
 note 8 A4 7 100
-param release 255 16
+param release 85 16
 note 16 A4 7 100
 param release 0 24
 param note_style 200 24
