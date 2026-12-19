@@ -1,13 +1,13 @@
 {
   "name": "alias",
   "kind": "synth",
-  "summary": "Retro console synth: pulses with PWM, a 4-bit triangle to saw, noise and metal, an arpeggio, sweeps and SRR.",
+  "summary": "Retro console synth: pulses with PWM, 4-bit sine, triangle and saw, noise and metal, an arpeggio, sweeps and SRR.",
   "memoryslot": 63,
   "cflags": ["-mspecld-anomaly", "-mcsync-anomaly"],
-  "engine_version": 3,
+  "engine_version": 4,
   "plug": {
     "id": 62500,
-    "version": 3,
+    "version": 4,
     "name": "alias",
     "trackmask": 240,
     "flags": 0,
@@ -54,11 +54,19 @@
       "min": 0,
       "max": 200,
       "unit": "%",
-      "description": "the 4-bit wave's gain"
+      "description": "the 4-bit triangle and saw's gain"
+    },
+    {
+      "name": "g_sine",
+      "default": 56,
+      "min": 0,
+      "max": 200,
+      "unit": "%",
+      "description": "the 4-bit sine's gain"
     },
     {
       "name": "g_noise",
-      "default": 50,
+      "default": 57,
       "min": 0,
       "max": 200,
       "unit": "%",

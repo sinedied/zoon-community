@@ -11,11 +11,11 @@ param attack 96 4
 note 4 C4 3 100
 param attack 127 8
 note 8 C4 3 100
-param p1 96 12
+param p1 128 12
 note 12 C4 3 100
-param p1 184 16
+param p1 211 16
 note 16 C4 3 100
-param p1 232 20
+param p1 243 20
 note 20 C4 3 100
 param p1 32 24
 param attack 110 24

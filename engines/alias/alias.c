@@ -2,13 +2,15 @@
  * alias — a retro console synth (NES, Game Boy, C64) for the OP-Z's synth tracks (bass, lead, arp, chord), in a 5 KB
  * slot.
  *
- *   P1        the wave, four zones, each moving on inside: a pulse (0..95) from 50 % down to 6.25 % wide, halving
- *             every 32 bytes (25 % at 32, 12.5 % at 64), a saw minus another one a width ahead, PolyBLEP
- *             band-limited. A 4-bit wave (96..159, 16 levels): the NES triangle (from its peak, half the cycle down
- *             and half up), its fall shortening to one step of 32 (a rising ramp). Noise (160..207): the 15-bit
- *             shift register (taps 0 and 1) clocked `noise_oct` - 3 .. + 3 octaves over the note, at most once a
- *             sample. Metal (208..255): the register's short loops, read at the note's pitch from bit tables: the
- *             NES's 31 and 93 steps, the Game Boy's 7-bit 127, each with two levels set for no DC and one loudness
+ *   P1        the wave, five zones, moving on inside: a pulse (0..95) from 50 % down to 6.25 % wide, halving every
+ *             32 bytes (25 % at 32, 12.5 % at 64), a saw minus another one a width ahead, PolyBLEP band-limited. A
+ *             4-bit sine (96..127, the Game Boy's wave channel: 32 steps of 16 levels from its peak), its thirds at 4,
+ *             3 and 2 bits (the channel's volume shift, at one amplitude). A 4-bit wave (128..191): the NES triangle
+ *             at 128 (from its peak, half the cycle down and half up), its fall shortening to one step of 32 at 184,
+ *             a rising ramp held to 191. Noise (192..231): the 15-bit shift register (taps 0 and 1) clocked
+ *             `noise_oct` - 3 .. + 3 octaves over the note, at most once a sample. Metal (232..255, 8 bytes each):
+ *             the register's short loops, read at the note's pitch from bit tables: the NES's 31 and 93 steps, the
+ *             Game Boy's 7-bit 127, each with two levels set for no DC and one loudness
  *   P2        the arpeggio: 0 off, then eight chords of 32 bytes, each a list of semitones over the note, and in each
  *             four patterns of 8 bytes: up, up over two octaves (the chord again 12 up, no note twice), ping-pong,
  *             ping-pong over two octaves. The root again at each note
@@ -40,21 +42,22 @@
  * apply them, the output's three products on 16 bits (mul16). The filter is the OS's (no flag 0x04).
  *
  * Loudness: each wave's gain puts it at TE's lead median at level 128 (K -28.1 for a line of sixteenths at velocity
- * 100 on lead): every pulse width, the 4-bit wave and the centred noise within 0.4 dB, the darkest noise 2.6 dB
- * under (its rumble weighs little in K), the metal loops within 0.7 dB.
+ * 100 on lead): every pulse width, the 4-bit sine at each depth, the triangle, the saw and the centred noise within
+ * 0.5 dB, the noise from 3.6 dB under (the darkest: its rumble weighs little in K) to 1.4 dB over (the brightest),
+ * the metal loops within 0.7 dB.
  *
- * Size (`opz build`, version 3's code): 4,300 of the slot's 5,120 bytes. Three sample loops (an always-inline
- * kernel): the pulse, its fundamental at the top, and the stepped waves sharing one, which keeps the 4-bit wave in
- * line and branches out to noise and metal (about 10 cycles a sample on them, 500 bytes saved). The per-block work
- * is built for size.
+ * Size (`opz build`, version 4's code): 4,476 of the slot's 5,120 bytes. Three sample loops (an always-inline
+ * kernel): the pulse, its fundamental at the top, and the stepped waves sharing one, which keeps the triangle and
+ * saw in line and branches out to the sine, noise and metal (about 10 cycles a sample on noise, 500 bytes saved).
+ * The per-block work is built for size.
  *
- * CPU (`opz cycles`, version 3's code, P1 forced with --define ALIAS_P1=<byte>, the attack with ALIAS_ATTACK): per
+ * CPU (`opz cycles`, version 4's code, P1 forced with --define ALIAS_P1=<byte>, the attack with ALIAS_ATTACK): per
  * voice, the pulses 96 over the cases at any width, 116 steady at C7 .. E8 (the PolyBLEP on more samples) and a
- * worst block of 133 there, the 4-bit wave 108, noise 107 .. 119, metal 100 .. 102. The sample-rate reduction and the
- * sweeps add nothing measurable (budget: target 150, sustained 167, one block 188). `opz crashcheck --soak 1000000`:
- * its costliest render 138, 103 on average. Built with -mspecld-anomaly and -mcsync-anomaly (plug.json cflags,
- * dev/docs/engines.md rule 10), and no Q31 0.5 held in a register (the pulse's width and the noise's level stay one
- * below it).
+ * worst block of 133 there, the 4-bit sine 94, the triangle and saw 108, noise 107 .. 119, metal 100 .. 102. The
+ * sample-rate reduction and the sweeps add nothing measurable (budget: target 150, sustained 167, one block 188).
+ * `opz crashcheck --soak 1000000`: its costliest render 138, 102 on average. Built with -mspecld-anomaly and
+ * -mcsync-anomaly (plug.json cflags, dev/docs/engines.md rule 10), and no Q31 0.5 held in a register (the pulse's
+ * width and the noise's level stay one below it).
  */
 #include "opz_dsp.h"
 #include "opz_engine.h"
@@ -63,9 +66,10 @@
 
 #define HALF_W 0x40000000u            /* between bytes 127 (0x3fbfbfbf) and 128 (0x40404040): a knob's two halves */
 #define QUART_W 0x20000000u           /* between bytes 63 (0x1f9f9f9f) and 64 (0x20202020) */
-#define U_TRI 24672u                  /* P1's zones on its word >> 15: byte 96 */
-#define U_NOISE 41120u                /* byte 160 */
-#define U_METAL 53456u                /* byte 208 */
+#define U_SINE 24672u                 /* P1's zones on its word >> 15: byte 96 */
+#define U_TRI 32896u                  /* byte 128 */
+#define U_NOISE 49344u                /* byte 192 */
+#define U_METAL 59624u                /* byte 232, its loops every 8 bytes (2056) */
 #define NOISE_A 0x3fffffff            /* the noise's two levels, +-0.5 (never 0x40000000: rule 10) */
 #define RAMP_SHIFT 18                 /* the vibrato's fade-in: 2^13 samples, 186 ms */
 #define SEMI_Q16 65536
@@ -74,7 +78,7 @@
 #define PCT_Q30 10737418              /* 1 % in Q30: the gains reach 200 % */
 
 enum { K_PULSE, K_TOP, K_STEP };      /* the sample loops */
-enum { S_TRI, S_NOISE, S_METAL };     /* the stepped waves, sharing one loop */
+enum { S_TRI, S_SINE, S_NOISE, S_METAL };   /* the stepped waves, sharing one loop */
 
 /* The register's short loops, bit k = step k, with their two levels (Q31, RMS 0.4, mean 0): the NES's from 1 (93
  * steps) and its other one (31), the Game Boy's 7-bit loop from 1 (127). */
@@ -88,6 +92,10 @@ static const Loop k_loops[3] = {
     { { 0x41008001u, 0x00492402u, 0x00824824u, 0 }, 0x70000000, -390451572, 93 },
     { { 0x278a1820u, 0x385f2b9au, 0xb1bdad92u, 0x3faa6774u }, 0x32cc6598, -865784027, 127 },
 };
+
+/* The 4-bit sine: 16 levels over 32 steps, from its peak (as the triangle starts). */
+static const uint8_t k_sine[32] = { 15, 15, 14, 13, 12, 11, 10, 8, 7, 5, 4, 3, 2, 1, 0, 0,
+                                    0, 0, 1, 2, 3, 4, 5, 7, 8, 10, 11, 12, 13, 14, 15, 15 };
 
 /* The chords: the semitones of steps 1..3 in nibbles from the low one, the step count in the top nibble. */
 static const uint16_t k_chords[8] = {
@@ -307,16 +315,20 @@ PER_BLOCK static fract32 wave(Block *b, uint32_t w1)
     b->b = 0;
     b->loop = k_loops;
     if (u >= U_METAL) {
-        const Loop *l = &k_loops[((u - U_METAL) >> 12) > 2 ? 2 : (u - U_METAL) >> 12];
+        uint32_t m = u - U_METAL;
+        const Loop *l = &k_loops[m >= 4112u ? 2 : m >= 2056u ? 1 : 0];
         b->kind = K_STEP;
         b->type = S_METAL;
         b->loop = l;
         return opz_tweak(OPZ_TWEAK_G_METAL) * PCT_Q30;
     }
     /* The position within the zone (Q16), moved by release's PWM, reflected at the zone's start. */
-    uint32_t start = u >= U_NOISE ? U_NOISE : u >= U_TRI ? U_TRI : 0;
-    uint32_t scale = u >= U_NOISE ? 348165u : u >= U_TRI ? 261123u : 174082u;   /* 2^32 / the zone's width */
-    int32_t pos = (int32_t)(((u - start) * scale) >> 16) + b->pwm;
+    uint32_t start = 0, width = U_SINE, scale = 174082u;   /* the pulse's; scale = 2^32 / width */
+    if (u >= U_NOISE) start = U_NOISE, width = U_METAL - U_NOISE, scale = 417798u;
+    else if (u >= U_TRI) start = U_TRI, width = 14392u, scale = 298427u;   /* 128..184: the saw holds to 191 */
+    else if (u >= U_SINE) start = U_SINE, width = U_TRI - U_SINE, scale = 522247u;
+    uint32_t d = u - start;
+    int32_t pos = (d >= width ? 65535 : (int32_t)((d * scale) >> 16)) + b->pwm;
     if (pos < 0) pos = -pos;
     if (pos > 65535) pos = 65535;
     if (u >= U_NOISE) {
@@ -337,6 +349,13 @@ PER_BLOCK static fract32 wave(Block *b, uint32_t w1)
         b->a = f;
         b->b = (opz_div_one_by(f >> 16) >> 7) | ((opz_div_one_by((0u - f) >> 16) >> 7) << 16);
         return opz_tweak(OPZ_TWEAK_G_TRI) * PCT_Q30;
+    }
+    if (u >= U_SINE) {
+        /* The 4-bit sine: its bits dropped by the zone's thirds (shift 0, 1, 2) */
+        b->kind = K_STEP;
+        b->type = S_SINE;
+        b->a = (uint32_t)(pos * 3) >> 16;
+        return opz_tweak(OPZ_TWEAK_G_SINE) * PCT_Q30;
     }
     /* The pulse: 50 % .. 6.25 % (3 octaves), less one in 2^32 of a turn (25 % would be Q31 0.5: rule 10). Its gain
      * between the four widths' tweaks, by the octave. */
@@ -391,6 +410,9 @@ __attribute__((always_inline)) static inline void voice_block(fract32 *out, Stat
             uint32_t d = p < wa ? wa - p : p - wa, rec = p < wa ? wb & 0xffffu : wb >> 16;
             uint32_t lv = ((d >> 16) * rec) >> 20;
             x = (fract32)(((lv > 15u ? 15u : lv) << 28) - 0x78000000u);
+        } else if (type == S_SINE) {
+            uint32_t lv = (uint32_t)k_sine[p >> 27] >> wa;
+            x = (fract32)((((lv << (wa + 1)) + (1u << wa)) - 16u) << 27);   /* zero-mean at every depth */
         } else if (type == S_NOISE) {
             if (p + inc < p) r = (r >> 1) | (((r ^ (r >> 1)) & 1u) << 14);
             x = (r & 1u) ? -NOISE_A : NOISE_A;

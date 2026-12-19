@@ -18,7 +18,7 @@ note 12 G8 2 100
 param attack 215 14
 note 14 C8 12 100
 param attack 0 28
-param p1 96 28
+param p1 128 28
 note 28 C8 2 100
 note 30 G9 2 100
 expect sound 0 10
