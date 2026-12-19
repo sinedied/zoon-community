@@ -46,18 +46,27 @@
  * 0.5 dB, the noise from 3.6 dB under (the darkest: its rumble weighs little in K) to 1.4 dB over (the brightest),
  * the metal loops within 0.7 dB.
  *
- * Size (`opz build`, version 4's code): 4,476 of the slot's 5,120 bytes. Three sample loops (an always-inline
+ * Size (`opz build`, version 5's code): 4,584 of the slot's 5,120 bytes. Three sample loops (an always-inline
  * kernel): the pulse, its fundamental at the top, and the stepped waves sharing one, which keeps the triangle and
  * saw in line and branches out to the sine, noise and metal (about 10 cycles a sample on noise, 500 bytes saved).
  * The per-block work is built for size.
  *
- * CPU (`opz cycles`, version 4's code, P1 forced with --define ALIAS_P1=<byte>, the attack with ALIAS_ATTACK): per
- * voice, the pulses 96 over the cases at any width, 116 steady at C7 .. E8 (the PolyBLEP on more samples) and a
- * worst block of 133 there, the 4-bit sine 94, the triangle and saw 108, noise 107 .. 119, metal 100 .. 102. The
- * sample-rate reduction and the sweeps add nothing measurable (budget: target 150, sustained 167, one block 188).
- * `opz crashcheck --soak 1000000`: its costliest render 138, 102 on average. Built with -mspecld-anomaly and
- * -mcsync-anomaly (plug.json cflags, dev/docs/engines.md rule 10), and no Q31 0.5 held in a register (the pulse's
- * width and the noise's level stay one below it).
+ * CPU (`opz cycles`, version 5's code, P1 forced with --define ALIAS_P1=<byte>, the attack with ALIAS_ATTACK, the
+ * release with ALIAS_RELEASE): per voice, the pulses 92 over the cases at any width, 106 steady at C7 .. E8 (the
+ * PolyBLEP on more samples) and a worst block of 116 there, the 4-bit sine 94, the triangle and saw 108, noise
+ * 107 .. 119, metal 99 .. 102. The sample-rate reduction and the sweeps add nothing measurable (budget: target 150,
+ * sustained 167, one block 188). `opz crashcheck --soak 1000000`: its costliest render 123, 101 on average.
+ *
+ * Rule 10 (dev/docs/engines.md: no load in a wrong path through a register that holds data): built with
+ * -mspecld-anomaly and -mcsync-anomaly (plug.json cflags), no Q31 0.5 held in a register (the pulse's width and the
+ * noise's level stay one below it), and no call in a sample loop (the PolyBLEP's residual in line, where the SDK's
+ * out-of-line one kept the gains, the increment and the phase in pointer registers across each call and return).
+ * render clears P0..P2 before it returns (the stepped loop's phase sits in P2), and the note's age is held at 2^24,
+ * under every hazardous window. Version 5 checked on the device bench's trace (bfin-elf-run --trace-insn
+ * --trace-register, `opz cycles --quick`, each wave, the sample-rate reduction, the sweep and the PWM forced): every
+ * conditional branch replayed on its wrong side (0.6 .. 1.2 million a variant), no load through a register that
+ * holds a value outside memory there, and no pointer register holding a value in the core MMR, system MMR, SPI2 or
+ * SMC windows at any call or return. Every case's output the same bits as version 4's.
  */
 #include "opz_dsp.h"
 #include "opz_engine.h"
@@ -121,7 +130,7 @@ typedef struct State {
     uint32_t lfsr;        /* the noise register, 15 bits, never 0 */
     uint32_t arp_count;   /* the arpeggio's count, rolling over at each step */
     uint32_t lfo_phase;   /* release's triangle (vibrato or PWM), Q32 turns */
-    uint32_t age;         /* samples since the note started, held at 2^30 */
+    uint32_t age;         /* samples since the note started, held at 2^24 (6 minutes: past any vibrato delay) */
     int32_t sweep;        /* the sweep's offset, semitones Q16 */
     uint32_t srr_count;   /* the sample-rate reduction's count: a new sample each time it rolls over */
     fract32 srr_hold;     /* the sample it holds */
@@ -153,6 +162,11 @@ static const ModuleCallbackInterface *s_cb;
 #define ATTACK_WORD(params) opz_param_from_byte(ALIAS_ATTACK)
 #else
 #define ATTACK_WORD(params) ((params)[OPZ_P_ATTACK] & 0x7fffffffu)
+#endif
+#ifdef ALIAS_RELEASE
+#define RELEASE_WORD(params) opz_param_from_byte(ALIAS_RELEASE)
+#else
+#define RELEASE_WORD(params) ((params)[OPZ_P_RELEASE] & 0x7fffffffu)
 #endif
 
 /* a x b on their top 16 bits, Q31: one instruction on the Blackfin where opz_mul_q31 takes five. The output stage's
@@ -284,7 +298,7 @@ PER_BLOCK static int32_t offsets(Block *b, State *s, const uint32_t *params)
     semis += sweep;
 
     /* Release: a half (vibrato, PWM) and the depth within it, squared. */
-    uint32_t rw = params[OPZ_P_RELEASE] & 0x7fffffffu, age = s->age;
+    uint32_t rw = RELEASE_WORD(params), age = s->age;
     int pwm = rw >= HALF_W;
     uint32_t rpos = (pwm ? rw - HALF_W : rw) << 1;
     fract32 depth = rpos > 0x7fffffffu ? OPZ_ONE : (fract32)rpos;
@@ -303,7 +317,7 @@ PER_BLOCK static int32_t offsets(Block *b, State *s, const uint32_t *params)
         b->pwm = opz_mul_q31(opz_tri(s->lfo_phase), depth) >> 16;            /* +-32768: half P1's zone */
         s->lfo_phase += (uint32_t)opz_tweak(OPZ_TWEAK_PWM_RATE) * 623306u;
     }
-    s->age = age >= 0x40000000u ? age : age + OPZ_BLOCK_FRAMES;
+    s->age = age >= 0x01000000u ? age : age + OPZ_BLOCK_FRAMES;
     return semis;
 }
 
@@ -390,6 +404,24 @@ PER_BLOCK static void prepare(Block *b, State *s, uint32_t pitch, int32_t pitchS
     opz_voice_gains(&s->gains, params, amp, key, &b->dl, &b->dr);
 }
 
+/* The SDK's band-limited saw (opz_saw, the same bits) with its PolyBLEP residual written in line: the SDK calls it
+ * out of line, and each call and return there would cross the loop's gains and phase in pointer registers
+ * (dev/docs/engines.md rule 10). */
+__attribute__((always_inline)) static inline fract32 saw(uint32_t phase, uint32_t inc, uint32_t recip)
+{
+    int32_t y = (int32_t)(phase ^ 0x80000000u);
+    if (__builtin_expect(phase + inc < 2u * inc, 0)) {
+        if (phase < inc) {                                                  /* just after the wrap: t / dt */
+            int32_t x = (int32_t)opz_mul_u32_shr16(phase, recip);
+            y = opz_sub_q31(y, (int32_t)(2u * (uint32_t)x - 0x7fffffffu) - opz_mul_q31(x, x));
+        } else {                                                            /* just before: (1 - t) / dt */
+            int32_t x = (int32_t)opz_mul_u32_shr16(~phase, recip);
+            y = opz_sub_q31(y, (int32_t)(0x7fffffffu - 2u * (uint32_t)x) + opz_mul_q31(x, x));
+        }
+    }
+    return y;
+}
+
 /* One block of one loop (a constant at each call: three loops, the stepped waves sharing one). */
 __attribute__((always_inline)) static inline void voice_block(fract32 *out, State *s, ADSR *env, const Block *b,
                                                               int kind)
@@ -403,7 +435,7 @@ __attribute__((always_inline)) static inline void voice_block(fract32 *out, Stat
     for (int i = 0; i < OPZ_BLOCK_FRAMES; i++) {
         fract32 x;
         if (kind == K_PULSE) {
-            x = (opz_saw(p, inc, wb) >> 1) - (opz_saw(p + wa, inc, wb) >> 1);
+            x = (saw(p, inc, wb) >> 1) - (saw(p + wa, inc, wb) >> 1);
         } else if (kind == K_TOP) {
             x = opz_mul_q31(opz_sine(p + wa), (fract32)wb);
         } else if (type == S_TRI) {
@@ -463,6 +495,10 @@ void render(fract32 *out, uint32_t pitch, int32_t pitchSlope, void *state, const
     if (b.kind == K_PULSE) voice_block(out, s, env, &b, K_PULSE);
     else if (b.kind == K_TOP) voice_block(out, s, env, &b, K_TOP);
     else voice_block(out, s, env, &b, K_STEP);
+#if defined(__bfin__)
+    /* The loops leave the phase and the gains in pointer registers: cleared before returning to the OS (rule 10). */
+    __asm__ volatile("P0 = 0; P1 = 0; P2 = 0;" ::: "P0", "P1", "P2");
+#endif
 }
 
 OPZ_EXPORTS_INSTRUMENT();
