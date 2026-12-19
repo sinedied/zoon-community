@@ -1,7 +1,7 @@
 {
   "name": "alias",
   "kind": "synth",
-  "summary": "Retro console synth: pulses with PWM, 4-bit sine, triangle and saw, noise and metal, an arpeggio, sweeps and SRR.",
+  "summary": "Chiptune invader, firing tracker arpeggios and laser sweeps.",
   "memoryslot": 63,
   "cflags": ["-mspecld-anomaly", "-mcsync-anomaly"],
   "engine_version": 4,
@@ -144,5 +144,134 @@
       "unit": "×0.1 Hz",
       "description": "release's PWM rate"
     }
-  ]
+  ],
+  "doc": {
+    "type": "jaggy console bleeps",
+    "p1": {
+      "text": "Five waves, each changing across its zone: pulse narrows, sine crunches, triangle turns saw, noise brightens, metal roughens.",
+      "zones": [
+        {
+          "to": 95,
+          "name": "pulse"
+        },
+        {
+          "to": 127,
+          "name": "sine"
+        },
+        {
+          "to": 191,
+          "name": "triangle"
+        },
+        {
+          "to": 231,
+          "name": "noise"
+        },
+        {
+          "to": 255,
+          "name": "metal"
+        }
+      ]
+    },
+    "p2": {
+      "text": "Off at 0. Each chord plays four patterns: up, up over two octaves, ping-pong, ping-pong over two octaves.",
+      "zones": [
+        {
+          "to": 32,
+          "name": "octave"
+        },
+        {
+          "to": 64,
+          "name": "fifth"
+        },
+        {
+          "to": 96,
+          "name": "major"
+        },
+        {
+          "to": 128,
+          "name": "minor"
+        },
+        {
+          "to": 160,
+          "name": "sus4"
+        },
+        {
+          "to": 192,
+          "name": "maj7"
+        },
+        {
+          "to": 224,
+          "name": "min7"
+        },
+        {
+          "to": 255,
+          "name": "dim"
+        }
+      ]
+    },
+    "knobs": {
+      "attack": {
+        "text": "Attack time, then sound variants: sample rate reduction, pitch sweep down or up.",
+        "zones": [
+          {
+            "to": 63,
+            "name": "attack"
+          },
+          {
+            "to": 127,
+            "name": "srr"
+          },
+          {
+            "to": 191,
+            "name": "sweep down"
+          },
+          {
+            "to": 255,
+            "name": "sweep up"
+          }
+        ]
+      },
+      "decay": {
+        "text": "First half changes decay, and no sustain. Second half changes release with sustain.",
+        "zones": [
+          {
+            "to": 127,
+            "name": "pluck"
+          },
+          {
+            "to": 255,
+            "name": "hold"
+          }
+        ]
+      },
+      "sustain": {
+        "name": "arp rate",
+        "text": "Arpeggio speed, synced to the tempo, then in console frames.",
+        "zones": [
+          {
+            "to": 127,
+            "name": "tempo"
+          },
+          {
+            "to": 255,
+            "name": "frames"
+          }
+        ]
+      },
+      "release": {
+        "name": "motion",
+        "text": "Delayed vibrato or PWM slowly moving the wave inside its zone.",
+        "zones": [
+          {
+            "to": 127,
+            "name": "vibrato"
+          },
+          {
+            "to": 255,
+            "name": "pwm"
+          }
+        ]
+      }
+    }
+  }
 }
