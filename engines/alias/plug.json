@@ -173,7 +173,7 @@
       ]
     },
     "p2": {
-      "text": "Off at 0. Each chord plays four patterns: up, up over two octaves, ping-pong, ping-pong over two octaves.",
+      "text": "Each chord plays four patterns: up, up over two octaves, ping-pong, ping-pong over two octaves.",
       "zones": [
         {
           "to": 32,
