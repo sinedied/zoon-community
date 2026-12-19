@@ -1,5 +1,5 @@
-# alias: the attack's sample-rate reduction (64..127, an instant attack): none at 64, then down to 689 Hz at 127, on
-# the square, the triangle, noise and metal, a high note, and with the vibrato and the noise hit.
+# alias: the attack's sample-rate reduction (64..127, an instant attack): none at 64, then down to about 710 Hz at 127, on
+# the square, the triangle, noise and metal, a high note, and with the vibrato and the PWM.
 allow p2
 tempo 120
 steps 40

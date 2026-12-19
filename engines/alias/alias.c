@@ -20,17 +20,15 @@
  *             above it a hold: full sustain, the release the OS's index 0..120 squared
  *   sustain   the arpeggio's rate: below its centre locked to the tempo (1/8, 1/8T, 1/16, 1/16T, 1/32, 1/32T,
  *             1/64, 1/64T), above it in frames of a 60 Hz console (8 frames .. 1 frame at 255, the classic)
- *   release   three zones, each from nothing at its first byte (squared): a vibrato (0..85, up to `vib_max` cents,
- *             after `vib_delay` ms, faded in over 186 ms, at `vib_rate` tenths of a hertz), a PWM (86..170: a
+ *   release   two halves, each from nothing at its first byte (squared): a vibrato (0..127, up to `vib_max`
+ *             cents, after `vib_delay` ms, faded in over 186 ms, at `vib_rate` tenths of a hertz), a PWM (128..255: a
  *             triangle at `pwm_rate` tenths of a hertz moving P1 within its zone by up to half the zone, reflected at
- *             the zone's start: the pulse's width, the 4-bit wave's fall, the noise's clock, not the metal), a noise
- *             hit (171..255: each note opens with 1 .. 6 frames of the brightest noise, then its wave, as C64 and
- *             NES drums do)
+ *             the zone's start: the pulse's width, the 4-bit wave's fall, the noise's clock, not the metal)
  *
  * The pitch moves once a block (1.45 ms: a NES moves it once a frame, 16.7 ms): the note's pitch from the host (its
  * glide kept), times 2 to the arpeggio's, the sweep's and the vibrato's semitones, held below Nyquist. The arpeggio
- * steps at the first block after its count rolls over: at most 1.45 ms late. The arpeggio, the sweep, the vibrato,
- * the noise hit and the sample-rate reduction restart at each note (not on a legato glide). Each voice keeps its own
+ * steps at the first block after its count rolls over: at most 1.45 ms late. The arpeggio, the sweep, the vibrato
+ * and the sample-rate reduction restart at each note (not on a legato glide). Each voice keeps its own
  * noise register, running from note to note. From 5.5 kHz (F8) a pulse plays its fundamental alone, a sine in phase
  * with it at its amplitude ((2 / pi) sin(pi width)): its next partials are near or past Nyquist there, and its
  * PolyBLEP would run on most samples. The 4-bit wave, noise and metal cost the same at any pitch, and alias at the
@@ -39,25 +37,24 @@
  * The host's ADSR (updated every block, stepped as TE's ep and analoga step theirs: coef x level + step, a straight
  * attack, one product a sample where opz_env_tick takes four), velocity, the track's gain, the key gain at the
  * sounding pitch (so a sweep up fades out past C9) and a gain per wave set the output, level and pan as TE's engines
- * apply them, the output's three products on 16 bits (mul16). The filter is the OS's (no flag 0x04). During a noise
- * hit P1 changes nothing (the wave is the noise).
+ * apply them, the output's three products on 16 bits (mul16). The filter is the OS's (no flag 0x04).
  *
  * Loudness: each wave's gain puts it at TE's lead median at level 128 (K -28.1 for a line of sixteenths at velocity
  * 100 on lead): every pulse width, the 4-bit wave and the centred noise within 0.4 dB, the darkest noise 2.6 dB
  * under (its rumble weighs little in K), the metal loops within 0.7 dB.
  *
- * Size (`opz build`, version 2's code): 4,392 of the slot's 5,120 bytes. Three sample loops (an always-inline
+ * Size (`opz build`, version 3's code): 4,300 of the slot's 5,120 bytes. Three sample loops (an always-inline
  * kernel): the pulse, its fundamental at the top, and the stepped waves sharing one, which keeps the 4-bit wave in
  * line and branches out to noise and metal (about 10 cycles a sample on them, 500 bytes saved). The per-block work
  * is built for size.
  *
- * CPU (`opz cycles`, version 2's code, P1 forced with --define ALIAS_P1=<byte>, the attack with ALIAS_ATTACK): per
- * voice, the pulses 97 over the cases at any width, 116 steady at C7 .. E8 (the PolyBLEP on more samples) and a
- * worst block of 134 there, the 4-bit wave 108, noise 104 .. 119, metal 100 .. 103. The sample-rate reduction and the
+ * CPU (`opz cycles`, version 3's code, P1 forced with --define ALIAS_P1=<byte>, the attack with ALIAS_ATTACK): per
+ * voice, the pulses 96 over the cases at any width, 116 steady at C7 .. E8 (the PolyBLEP on more samples) and a
+ * worst block of 133 there, the 4-bit wave 108, noise 107 .. 119, metal 100 .. 102. The sample-rate reduction and the
  * sweeps add nothing measurable (budget: target 150, sustained 167, one block 188). `opz crashcheck --soak 1000000`:
- * its costliest render 138, 106 on average. Built with -mspecld-anomaly and
- * -mcsync-anomaly (plug.json cflags, dev/docs/engines.md rule 10), and no Q31 0.5 held in a register (the pulse's
- * width and the noise's level stay one below it).
+ * its costliest render 138, 103 on average. Built with -mspecld-anomaly and -mcsync-anomaly (plug.json cflags,
+ * dev/docs/engines.md rule 10), and no Q31 0.5 held in a register (the pulse's width and the noise's level stay one
+ * below it).
  */
 #include "opz_dsp.h"
 #include "opz_engine.h"
@@ -66,7 +63,6 @@
 
 #define HALF_W 0x40000000u            /* between bytes 127 (0x3fbfbfbf) and 128 (0x40404040): a knob's two halves */
 #define QUART_W 0x20000000u           /* between bytes 63 (0x1f9f9f9f) and 64 (0x20202020) */
-#define THIRD_W 0x2aaaaaaau           /* byte 85's word: release's zones are thirds */
 #define U_TRI 24672u                  /* P1's zones on its word >> 15: byte 96 */
 #define U_NOISE 41120u                /* byte 160 */
 #define U_METAL 53456u                /* byte 208 */
@@ -76,7 +72,6 @@
 #define TOP_INC 0x20000000u           /* 5.5 kHz: from there a pulse plays its fundamental alone */
 #define TWO_OVER_PI 0x517cc1b7
 #define PCT_Q30 10737418              /* 1 % in Q30: the gains reach 200 % */
-#define FRAME 735u                    /* samples in a 60 Hz frame */
 
 enum { K_PULSE, K_TOP, K_STEP };      /* the sample loops */
 enum { S_TRI, S_NOISE, S_METAL };     /* the stepped waves, sharing one loop */
@@ -213,14 +208,13 @@ typedef struct Block {
     int32_t slope;
     fract32 dl, dr;
     int32_t pwm;            /* release's PWM: P1's offset within its zone, Q16 of the zone */
-    int hit;                /* the note's noise hit sounds */
     int kind, type;         /* the loop (K_*) and, for K_STEP, the wave (S_*) */
     uint32_t a, b;          /* the wave's own: see wave() */
     const Loop *loop;
 } Block;
 
-/* The semitones (Q16) the arpeggio, the sweep and the vibrato add to the note this block, release's PWM and noise
- * hit and the sample-rate reduction, and moves them all on. */
+/* The semitones (Q16) the arpeggio, the sweep and the vibrato add to the note this block, release's PWM and the
+ * sample-rate reduction, and moves them all on. */
 PER_BLOCK static int32_t offsets(Block *b, State *s, const uint32_t *params)
 {
     int32_t semis = 0;
@@ -281,15 +275,14 @@ PER_BLOCK static int32_t offsets(Block *b, State *s, const uint32_t *params)
     }
     semis += sweep;
 
-    /* Release: a zone (thirds of the word) and the depth within it, squared. */
+    /* Release: a half (vibrato, PWM) and the depth within it, squared. */
     uint32_t rw = params[OPZ_P_RELEASE] & 0x7fffffffu, age = s->age;
-    uint32_t rz = ((rw >> 16) * 3u) >> 15;
-    uint32_t rpos = (rw - rz * THIRD_W) * 3u;
+    int pwm = rw >= HALF_W;
+    uint32_t rpos = (pwm ? rw - HALF_W : rw) << 1;
     fract32 depth = rpos > 0x7fffffffu ? OPZ_ONE : (fract32)rpos;
     depth = opz_mul_q31(depth, depth);
     b->pwm = 0;
-    b->hit = 0;
-    if (rz == 0) {
+    if (!pwm) {
         uint32_t delay = (uint32_t)opz_tweak(OPZ_TWEAK_VIB_DELAY) * 441u / 10u;
         if (age > delay) {
             uint32_t ramp = age - delay;
@@ -298,11 +291,9 @@ PER_BLOCK static int32_t offsets(Block *b, State *s, const uint32_t *params)
             semis += opz_mul_q31(opz_mul_q31(opz_tri(s->lfo_phase), opz_mul_q31(depth, in)), max);
         }
         s->lfo_phase += (uint32_t)opz_tweak(OPZ_TWEAK_VIB_RATE) * 623306u;   /* tenths of a hertz, per block */
-    } else if (rz == 1) {
+    } else {
         b->pwm = opz_mul_q31(opz_tri(s->lfo_phase), depth) >> 16;            /* +-32768: half P1's zone */
         s->lfo_phase += (uint32_t)opz_tweak(OPZ_TWEAK_PWM_RATE) * 623306u;
-    } else {
-        b->hit = age < (1u + (((uint32_t)depth >> 16) * 6u >> 15)) * FRAME;
     }
     s->age = age >= 0x40000000u ? age : age + OPZ_BLOCK_FRAMES;
     return semis;
@@ -315,13 +306,6 @@ PER_BLOCK static fract32 wave(Block *b, uint32_t w1)
     b->a = 0;
     b->b = 0;
     b->loop = k_loops;
-    if (b->hit) {
-        b->kind = K_STEP;
-        b->type = S_NOISE;
-        b->inc = 0xffffffffu;
-        b->slope = 0;
-        return opz_tweak(OPZ_TWEAK_G_NOISE) * PCT_Q30;
-    }
     if (u >= U_METAL) {
         const Loop *l = &k_loops[((u - U_METAL) >> 12) > 2 ? 2 : (u - U_METAL) >> 12];
         b->kind = K_STEP;

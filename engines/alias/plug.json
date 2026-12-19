@@ -4,10 +4,10 @@
   "summary": "Retro console synth: pulses with PWM, a 4-bit triangle to saw, noise and metal, an arpeggio, sweeps and SRR.",
   "memoryslot": 63,
   "cflags": ["-mspecld-anomaly", "-mcsync-anomaly"],
-  "engine_version": 2,
+  "engine_version": 3,
   "plug": {
     "id": 62500,
-    "version": 2,
+    "version": 3,
     "name": "alias",
     "trackmask": 240,
     "flags": 0,
@@ -62,7 +62,7 @@
       "min": 0,
       "max": 200,
       "unit": "%",
-      "description": "the noise's gain (and the noise hit's)"
+      "description": "the noise's gain"
     },
     {
       "name": "g_metal",
