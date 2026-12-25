@@ -1,0 +1,31 @@
+{
+  "name": "felt",
+  "kind": "synth",
+  "summary": "Hushed felt piano for late-night chords and soft basses, its strings drifting wide.",
+  "memoryslot": 65,
+  "cflags": [
+    "-mspecld-anomaly",
+    "-mcsync-anomaly"
+  ],
+  "sdk_version": 2,
+  "engine_version": 3,
+  "plug": {
+    "id": 62502,
+    "version": 3,
+    "name": "felt",
+    "trackmask": 240,
+    "flags": 0,
+    "parameter_names": [
+      "tone",
+      "strings"
+    ]
+  },
+  "presets": "presets.json",
+  "doc": {
+    "type": "hushed felt keys",
+    "p1": { "text": "From muffled felt to an open, bright piano." },
+    "p2": { "text": "Detunes each note's two strings, from one clean string to a slow stereo shimmer." },
+    "keys": false
+  },
+  "author": "neon-xx"
+}
